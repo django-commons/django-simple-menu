@@ -59,11 +59,8 @@ class Menu:
                 continue
 
             menu_module = f"{app_config.name}.menus"
-            try:
+            if module_has_submodule(app_config.module, "menus"):
                 import_module(menu_module)
-            except ImportError:
-                if module_has_submodule(app_config.module, "menus"):
-                    raise
 
         c.loaded = True
 

@@ -283,13 +283,12 @@ class MenuLoadTests(TestCase):
         app_config.name = "fake_app_without_menus"
         app_config.module = MagicMock()
 
-        with (
-            patch("simple_menu.menu.apps.get_app_configs", return_value=[app_config]),
-            patch("simple_menu.menu.import_module", side_effect=ImportError("No module named 'fake_app_without_menus.menus'")),
-            patch("simple_menu.menu.module_has_submodule", return_value=False),
-        ):
-            Menu.load_menus()
+        with patch("simple_menu.menu.apps.get_app_configs", return_value=[app_config]):
+            with patch("simple_menu.menu.import_module") as mock_import:
+                with patch("simple_menu.menu.module_has_submodule", return_value=False):
+                    Menu.load_menus()
 
+        mock_import.assert_not_called()
         self.assertTrue(Menu.loaded)
 
     def test_load_menus_reraises_import_error_from_menus_module(self):
@@ -299,13 +298,11 @@ class MenuLoadTests(TestCase):
         app_config.name = "fake_app_with_broken_menus"
         app_config.module = MagicMock()
 
-        with (
-            patch("simple_menu.menu.apps.get_app_configs", return_value=[app_config]),
-            patch(
+        with patch("simple_menu.menu.apps.get_app_configs", return_value=[app_config]):
+            with patch(
                 "simple_menu.menu.import_module",
                 side_effect=ImportError("No module named 'missing_dep'"),
-            ),
-            patch("simple_menu.menu.module_has_submodule", return_value=True),
-            self.assertRaisesMessage(ImportError, "missing_dep"),
-        ):
-            Menu.load_menus()
+            ):
+                with patch("simple_menu.menu.module_has_submodule", return_value=True):
+                    with self.assertRaisesMessage(ImportError, "missing_dep"):
+                        Menu.load_menus()
