@@ -1,8 +1,10 @@
 import copy
 import re
+from importlib import import_module
 
 from django.apps import apps
 from django.conf import settings
+from django.utils.module_loading import module_has_submodule
 from django.utils.text import slugify
 
 
@@ -50,23 +52,18 @@ class Menu:
         if c.loaded:
             return
 
-        # Fetch all installed app names
-        app_names = [
-            app_config.name
-            for app_config in apps.get_app_configs()
-        ]
-
         # loop through our INSTALLED_APPS
-        for app in app_names:
+        for app_config in apps.get_app_configs():
             # skip any django apps
-            if app.startswith("django."):
+            if app_config.name.startswith("django."):
                 continue
 
-            menu_module = '%s.menus' % app
+            menu_module = f"{app_config.name}.menus"
             try:
-                __import__(menu_module, fromlist=["menu", ])
+                import_module(menu_module)
             except ImportError:
-                pass
+                if module_has_submodule(app_config.module, "menus"):
+                    raise
 
         c.loaded = True
 

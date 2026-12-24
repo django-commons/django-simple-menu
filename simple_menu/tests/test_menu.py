@@ -264,3 +264,48 @@ class MenuItemTests(TestCase):
         self.assertTrue(item.arbitrary)
         self.assertEqual(item.dictionary, {'a': 1})
         self.assertRaises(AttributeError, lambda: item.nope)
+
+
+class MenuLoadTests(TestCase):
+    """
+    Tests for Menu.load_menus import error handling
+    """
+
+    def setUp(self):
+        Menu.items = {}
+        Menu.sorted = {}
+        Menu.loaded = False
+
+    def test_load_menus_skips_app_without_menus_module(self):
+        from unittest.mock import MagicMock, patch
+
+        app_config = MagicMock()
+        app_config.name = "fake_app_without_menus"
+        app_config.module = MagicMock()
+
+        with (
+            patch("simple_menu.menu.apps.get_app_configs", return_value=[app_config]),
+            patch("simple_menu.menu.import_module", side_effect=ImportError("No module named 'fake_app_without_menus.menus'")),
+            patch("simple_menu.menu.module_has_submodule", return_value=False),
+        ):
+            Menu.load_menus()
+
+        self.assertTrue(Menu.loaded)
+
+    def test_load_menus_reraises_import_error_from_menus_module(self):
+        from unittest.mock import MagicMock, patch
+
+        app_config = MagicMock()
+        app_config.name = "fake_app_with_broken_menus"
+        app_config.module = MagicMock()
+
+        with (
+            patch("simple_menu.menu.apps.get_app_configs", return_value=[app_config]),
+            patch(
+                "simple_menu.menu.import_module",
+                side_effect=ImportError("No module named 'missing_dep'"),
+            ),
+            patch("simple_menu.menu.module_has_submodule", return_value=True),
+            self.assertRaisesMessage(ImportError, "missing_dep"),
+        ):
+            Menu.load_menus()
