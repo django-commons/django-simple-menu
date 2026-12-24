@@ -1,6 +1,7 @@
 import signal
 import threading
 from queue import Queue
+from unittest.mock import MagicMock, patch
 
 from django.conf import settings
 from django.template import Template, Context
@@ -264,3 +265,45 @@ class MenuItemTests(TestCase):
         self.assertTrue(item.arbitrary)
         self.assertEqual(item.dictionary, {'a': 1})
         self.assertRaises(AttributeError, lambda: item.nope)
+
+
+class MenuLoadTests(TestCase):
+    """
+    Tests for Menu.load_menus import error handling
+    """
+
+    def setUp(self):
+        Menu.items = {}
+        Menu.sorted = {}
+        Menu.loaded = False
+
+    @patch("simple_menu.menu.import_module")
+    @patch("simple_menu.menu.module_has_submodule", return_value=False)
+    @patch("simple_menu.menu.apps.get_app_configs")
+    def test_load_menus_skips_app_without_menus_module(
+        self, mock_get_app_configs, mock_has_submodule, mock_import
+    ):
+        app_config = MagicMock()
+        app_config.name = "fake_app_without_menus"
+        mock_get_app_configs.return_value = [app_config]
+
+        Menu.load_menus()
+
+        mock_import.assert_not_called()
+        self.assertTrue(Menu.loaded)
+
+    @patch(
+        "simple_menu.menu.import_module",
+        side_effect=ImportError("No module named 'missing_dep'"),
+    )
+    @patch("simple_menu.menu.module_has_submodule", return_value=True)
+    @patch("simple_menu.menu.apps.get_app_configs")
+    def test_load_menus_reraises_import_error_from_menus_module(
+        self, mock_get_app_configs, mock_has_submodule, mock_import
+    ):
+        app_config = MagicMock()
+        app_config.name = "fake_app_with_broken_menus"
+        mock_get_app_configs.return_value = [app_config]
+
+        with self.assertRaisesMessage(ImportError, "missing_dep"):
+            Menu.load_menus()
