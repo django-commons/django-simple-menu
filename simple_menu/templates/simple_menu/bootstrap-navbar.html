@@ -1,21 +1,18 @@
 {% for item in menu %}
     {% if item.visible %}
         {% if item.separator %}
-            <li class="divider-vertical"></li>
+            <li class="nav-item"><hr class="dropdown-divider"></li>
         {% endif %}
 
-        <li class="{% if item.selected %} active{% endif %}{% if item.children %} dropdown{% endif %}" id="top-menu-{{ item.slug }}">
-            <a href="{{ item.url }}"{% if item.children %} class="dropdown-toggle" data-hover="dropdown" data-toggle="dropdown"{% endif %}>
+        <li class="nav-item{% if item.children %} dropdown{% endif %}" id="top-menu-{{ item.slug }}">
+            <a class="nav-link{% if item.selected %} active{% endif %}{% if item.children %} dropdown-toggle{% endif %}" href="{{ item.url }}"{% if item.selected %} aria-current="page"{% endif %}{% if item.children %} role="button" data-bs-toggle="dropdown" aria-expanded="false"{% endif %}>
                 {% if item.icon %}
-                    <i class="icon-{{ item.icon }} icon-white"></i>&nbsp;
+                    <i class="bi bi-{{ item.icon }}"></i>
                 {% endif %}
                 <span>{{ item.title }}</span>
-                {% if item.children %}
-                    &nbsp;<b class="caret"></b>
-                {% endif %}
             </a>
             {% if item.children %}
-                {% include 'bootstrap-navbar-submenu.html' with items=item.children %}
+                {% include 'simple_menu/bootstrap-navbar-submenu.html' with items=item.children %}
             {% endif %}
         </li>
     {% endif %}

@@ -1,10 +1,13 @@
 <ul class="dropdown-menu">
     {% for item in items %}
         {% if item.visible %}
-            <li class="{% if item.selected %} active{% endif %}{% if item.children %} dropdown-submenu{% endif %}">
-                <a href="{{ item.url }}">{{ item.title }}</a>
+            {% if item.separator %}
+                <li><hr class="dropdown-divider"></li>
+            {% endif %}
+            <li{% if item.children %} class="dropdown-submenu"{% endif %}>
+                <a class="dropdown-item{% if item.selected %} active{% endif %}"{% if item.selected %} aria-current="page"{% endif %} href="{{ item.url }}">{{ item.title }}</a>
                 {% if item.children %}
-                    {% with items=item.children template_name='bootstrap-navbar-submenu.html' %}
+                    {% with items=item.children template_name='simple_menu/bootstrap-navbar-submenu.html' %}
                        {% include template_name %}
                     {% endwith %}
                 {% endif %}

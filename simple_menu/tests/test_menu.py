@@ -264,3 +264,40 @@ class MenuItemTests(TestCase):
         self.assertTrue(item.arbitrary)
         self.assertEqual(item.dictionary, {'a': 1})
         self.assertRaises(AttributeError, lambda: item.nope)
+
+    def test_bootstrap5_navbar_templates(self):
+        from django.template.loader import render_to_string
+
+        Menu.items = {}
+        Menu.sorted = {}
+        Menu.loaded = True
+        Menu.add_item(
+            "bs5",
+            MenuItem("Home", "/", icon="house", selected=True),
+        )
+        Menu.add_item(
+            "bs5",
+            MenuItem(
+                "More",
+                "/more",
+                separator=True,
+                children=[
+                    MenuItem("Sub", "/more/sub", selected=True),
+                ],
+            ),
+        )
+        # Ensure template uses explicit selected state rather than URL matching.
+        rendered = render_to_string(
+            "simple_menu/bootstrap-navbar.html",
+            {"menu": Menu.items["bs5"]},
+        )
+        self.assertIn('class="nav-item"', rendered)
+        self.assertIn('class="nav-link active"', rendered)
+        self.assertIn('aria-current="page"', rendered)
+        self.assertIn('data-bs-toggle="dropdown"', rendered)
+        self.assertIn('class="dropdown-menu"', rendered)
+        self.assertIn('class="dropdown-item active"', rendered)
+        self.assertIn('class="bi bi-house"', rendered)
+        self.assertIn('class="dropdown-divider"', rendered)
+        self.assertNotIn('data-toggle="dropdown"', rendered)
+        self.assertNotIn('class="caret"', rendered)
