@@ -1,6 +1,7 @@
 import signal
 import threading
 from queue import Queue
+from unittest.mock import MagicMock, patch
 
 from django.conf import settings
 from django.template import Template, Context
@@ -276,33 +277,33 @@ class MenuLoadTests(TestCase):
         Menu.sorted = {}
         Menu.loaded = False
 
-    def test_load_menus_skips_app_without_menus_module(self):
-        from unittest.mock import MagicMock, patch
-
+    @patch("simple_menu.menu.import_module")
+    @patch("simple_menu.menu.module_has_submodule", return_value=False)
+    @patch("simple_menu.menu.apps.get_app_configs")
+    def test_load_menus_skips_app_without_menus_module(
+        self, mock_get_app_configs, mock_has_submodule, mock_import
+    ):
         app_config = MagicMock()
         app_config.name = "fake_app_without_menus"
-        app_config.module = MagicMock()
+        mock_get_app_configs.return_value = [app_config]
 
-        with patch("simple_menu.menu.apps.get_app_configs", return_value=[app_config]):
-            with patch("simple_menu.menu.import_module") as mock_import:
-                with patch("simple_menu.menu.module_has_submodule", return_value=False):
-                    Menu.load_menus()
+        Menu.load_menus()
 
         mock_import.assert_not_called()
         self.assertTrue(Menu.loaded)
 
-    def test_load_menus_reraises_import_error_from_menus_module(self):
-        from unittest.mock import MagicMock, patch
-
+    @patch(
+        "simple_menu.menu.import_module",
+        side_effect=ImportError("No module named 'missing_dep'"),
+    )
+    @patch("simple_menu.menu.module_has_submodule", return_value=True)
+    @patch("simple_menu.menu.apps.get_app_configs")
+    def test_load_menus_reraises_import_error_from_menus_module(
+        self, mock_get_app_configs, mock_has_submodule, mock_import
+    ):
         app_config = MagicMock()
         app_config.name = "fake_app_with_broken_menus"
-        app_config.module = MagicMock()
+        mock_get_app_configs.return_value = [app_config]
 
-        with patch("simple_menu.menu.apps.get_app_configs", return_value=[app_config]):
-            with patch(
-                "simple_menu.menu.import_module",
-                side_effect=ImportError("No module named 'missing_dep'"),
-            ):
-                with patch("simple_menu.menu.module_has_submodule", return_value=True):
-                    with self.assertRaisesMessage(ImportError, "missing_dep"):
-                        Menu.load_menus()
+        with self.assertRaisesMessage(ImportError, "missing_dep"):
+            Menu.load_menus()
