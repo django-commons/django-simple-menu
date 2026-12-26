@@ -1,3 +1,4 @@
+import importlib.util
 import signal
 import threading
 from queue import Queue
@@ -264,3 +265,8 @@ class MenuItemTests(TestCase):
         self.assertTrue(item.arbitrary)
         self.assertEqual(item.dictionary, {'a': 1})
         self.assertRaises(AttributeError, lambda: item.nope)
+
+
+class LegacyPackageTests(TestCase):
+    def test_legacy_menu_package_removed(self):
+        self.assertIsNone(importlib.util.find_spec("menu"))

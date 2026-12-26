@@ -1,6 +1,10 @@
 django-simple-menu changelog
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+Version 3.0.0 - Unreleased
+- BREAKING: Remove the deprecated ``menu`` package; import ``Menu`` and
+  ``MenuItem`` from ``simple_menu`` instead (#168).
+
 Version 2.1.4 - Release May 6th, 2025
 - Test on Python 3.12
 - Fix deprecation notice appearing whe it shouldn't (#153)
