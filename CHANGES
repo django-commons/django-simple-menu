@@ -1,7 +1,13 @@
 django-simple-menu changelog
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Version 2.1.4 - Release May 6th, 2025
+Version 2.1.5 - Released December 31st, 2026
+- Add support for Django 5.2–6.1
+- Add support for Python 3.13–3.15
+- Correctly re-raise `ImportError`s from menus.py
+  - This is a *breaking change* if you are registering menus by modifying `sys.modules` in runtime. That approach was never supported and never documented.
+
+Version 2.1.4 - Released May 6th, 2025
 - Test on Python 3.12
 - Fix deprecation notice appearing whe it shouldn't (#153)
 
